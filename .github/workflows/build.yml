@@ -1,0 +1,32 @@
+name: Build Flashback 1.21.11 Real Input POV
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Fetch upstream binary assets and ImGui deps
+        run: |
+          mkdir -p deps src/main/resources/assets/flashback
+          for f in deps/imgui-binding-1.90.0.jar deps/imgui-natives.jar src/main/resources/assets/flashback/notosansjp-medium.ttf src/main/resources/assets/flashback/notosanskr-medium.ttf src/main/resources/assets/flashback/notosanssc-medium.ttf src/main/resources/assets/flashback/notosanstc-medium.ttf; do
+            if [ ! -f "$f" ]; then
+              curl -fsSL "https://raw.githubusercontent.com/Moulberry/Flashback/1.21.11/$f" -o "$f"
+            fi
+          done
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+      - name: Build Mod JAR
+        run: ./gradlew build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flashback-1.21.11-real-input-pov
+          path: build/libs/*.jar
